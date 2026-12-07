@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import plotly.graph_objects as go
 
 def production_envelope(model, target_rxn, biomass_rxn, n_pts=20, plot=True):
     """Byproduct secretion envelope (mirrors RAVEN runProductionEnvelope).
@@ -92,3 +93,37 @@ def production_envelope_3d(model, target_rxn, x_rxn, y_rxn,
         plt.show()
 
     return xs, ys, lower, upper
+
+def plot_envelope_3d_interactive(xs, ys, lower, upper,
+                                 x_label='x', y_label='y', z_label='target',
+                                 show='both', title='3D production envelope',
+                                 save_html=None):
+    """Interactive (drag/zoom/hover) version of the 3D production envelope.
+
+    xs, ys, lower, upper : output of production_envelope_3d
+    show      : 'both', 'upper' or 'lower'
+    save_html : optional filename, e.g. 'envelope.html', for a standalone file
+    """
+    def hover(name):
+        return (f'{x_label}: %{{x:.3f}}<br>{y_label}: %{{y:.3f}}<br>'
+                f'{z_label}: %{{z:.3f}}<extra>{name}</extra>')
+
+    fig = go.Figure()
+    if show in ('both', 'upper'):
+        fig.add_trace(go.Surface(x=xs, y=ys, z=upper, name='Upper bound',
+                                 colorscale='Viridis', opacity=0.9,
+                                 showscale=False, hovertemplate=hover('Upper')))
+    if show in ('both', 'lower'):
+        fig.add_trace(go.Surface(x=xs, y=ys, z=lower, name='Lower bound',
+                                 colorscale='Oranges', opacity=0.7,
+                                 showscale=False, hovertemplate=hover('Lower')))
+
+    fig.update_layout(
+        title=title,
+        scene=dict(xaxis_title=x_label, yaxis_title=y_label, zaxis_title=z_label),
+        height=650, margin=dict(l=0, r=0, t=40, b=0))
+
+    if save_html:
+        fig.write_html(save_html)
+    fig.show()
+    return fig
